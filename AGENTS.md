@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Portfolio architecture
+- Keep editable portfolio facts and sample project entries in `src/data/portfolio.ts`; components must not imply samples are completed work.
+- Keep the TanStack Start route and use URL search parameters for project filters and skill categories, so selections survive reloads.
+- Keep visual tokens in `src/styles.css`; use procedural SVG/CSS artwork instead of stock imagery for the abstract portfolio visuals.
+- Contact enquiries are insert-only to visitors in Lovable Cloud; never publicly expose saved contact data or promise email notifications without verified sending.
+- Respect reduced motion for entrance effects, pointer effects, and smooth scrolling.

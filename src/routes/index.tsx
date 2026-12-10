@@ -1,23 +1,72 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useHydrated } from "@tanstack/react-router";
+import { useEffect, useState, type ReactNode } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { ArrowDown, ArrowDownRight, ArrowUpRight, ChevronRight, Code2, Lightbulb, Menu, MoveUpRight, Plus, X } from "lucide-react";
+import { z } from "zod";
+import { expertise, filterProjects, profile, projectCategories, type Project } from "@/data/portfolio";
+import { OrbitalSculpture, ProjectArtwork } from "@/components/portfolio-art";
+import { ProjectDialog } from "@/components/project-dialog";
+import { Contact } from "@/sections/contact";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
+  validateSearch: z.object({ filter: z.string().optional(), expertise: z.string().optional() }),
+  head: () => ({ meta: [
+    { title: "Akshita Tanda — Technology, Strategy & Possibility" },
+    { name: "description", content: "Akshita Tanda is an Information Technology graduate exploring the intersection of technology, business strategy, and thoughtful ideas." },
+    { property: "og:title", content: "Akshita Tanda — Technology, Strategy & Possibility" },
+    { property: "og:description", content: "A thoughtful perspective on technology, strategic thinking, and meaningful digital experiences." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary_large_image" },
+  ] }),
   component: Index,
 });
-
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
+const navigation = [{name:"Home",id:"home"},{name:"About",id:"about"},{name:"Skills",id:"skills"},{name:"Projects",id:"projects"},{name:"Experience",id:"experience"},{name:"Journey",id:"journey"}];
+function Reveal({children,className=""}: {children:ReactNode;className?:string}) {
+  const reduced = useReducedMotion();
+  return <motion.div className={className} initial={reduced ? false : {opacity:0,y:24}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:.08}} transition={{duration:.7,ease:[.22,1,.36,1]}}>{children}</motion.div>;
+}
+function MagneticLink({children,href,className}: {children:ReactNode;href:string;className:string}) {
+  const [position,setPosition]=useState({x:0,y:0});
+  const reduced=useReducedMotion();
+  return <motion.a href={href} className={className} animate={position} transition={{type:"spring",stiffness:160,damping:18}} onPointerMove={e=>{if(reduced || e.pointerType === "touch") return;const rect=e.currentTarget.getBoundingClientRect();setPosition({x:(e.clientX-rect.left-rect.width/2)*.12,y:(e.clientY-rect.top-rect.height/2)*.15});}} onPointerLeave={()=>setPosition({x:0,y:0})}>{children}</motion.a>;
+}
 function Index() {
-  return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
-  );
+  const [menuOpen,setMenuOpen]=useState(false);
+  const [active,setActive]=useState("home");
+  const [selected,setSelected]=useState<Project|null>(null);
+  const [curiosity,setCuriosity]=useState(0);
+  const hydrated=useHydrated();
+  const reduced=useReducedMotion();
+  const search=Route.useSearch();
+  const navigate=Route.useNavigate();
+  const category=projectCategories.includes(search.filter ?? "") ? search.filter! : "All work";
+  const selectedExpertise=expertise.find(item=>item.id===search.expertise) ?? expertise[0]!;
+  useEffect(()=>{
+    const observer=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting)setActive(entry.target.id);},{rootMargin:"-18% 0px -65% 0px",threshold:0});
+    document.querySelectorAll("main section[id]").forEach(section=>observer.observe(section));
+    return ()=>observer.disconnect();
+  },[]);
+  const curiosities=[{title:"The art of asking why.",text:"Exploring how better questions lead to clearer thinking, new perspectives, and more meaningful solutions.",tag:"CURIOSITY & RESEARCH"},{title:"Ideas that become useful.",text:"Thinking about the journey from an interesting possibility to a thoughtful product that solves a real problem.",tag:"PRODUCT & INNOVATION"},{title:"Seeing the bigger picture.",text:"Finding connections between technology, people, and the decisions that help ideas move forward.",tag:"STRATEGY & PEOPLE"}];
+  return <div className="portfolio">
+    <a className="skip-link" href="#main">Skip to content</a>
+    <header className="site-header"><a href="#home" className="wordmark" aria-label="Akshita Tanda home">akshita<span>.</span></a><nav className="desktop-nav" aria-label="Main navigation">{navigation.map(item=><a key={item.id} className={active===item.id?"nav-active":""} href={`#${item.id}`} aria-current={active===item.id?"location":undefined}>{item.name}</a>)}</nav><a className="header-contact" href="#contact">Let's talk <ArrowUpRight size={16}/></a><button className="mobile-toggle" aria-label={menuOpen?"Close navigation":"Open navigation"} aria-expanded={menuOpen} onClick={()=>setMenuOpen(!menuOpen)}>{menuOpen?<X/>:<Menu/>}</button></header>
+    <AnimatePresence>{menuOpen && <motion.nav className="mobile-nav" aria-label="Mobile navigation" initial={{opacity:0,y:-12}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-12}} transition={{duration:reduced?0:.2}}>{[...navigation,{name:"Contact",id:"contact"}].map(item=><a href={`#${item.id}`} key={item.id} onClick={()=>setMenuOpen(false)}>{item.name}<ArrowUpRight size={18}/></a>)}</motion.nav>}</AnimatePresence>
+    <main id="main">
+      <section id="home" className="hero section-wrap">
+        <div className="hero-topline"><span className="eyebrow">A MIND FOR TECHNOLOGY. AN EYE FOR POSSIBILITY.</span><span className="edition">PERSONAL PORTFOLIO / VOL. 01</span></div>
+        <div className="hero-grid"><div className="hero-copy"><motion.div initial={reduced?false:{opacity:0,y:14}} animate={{opacity:1,y:0}} transition={{duration:.6}} className="hero-introduction"><span className="little-line"/> HELLO, I'M AKSHITA TANDA</motion.div><h1>{["Technology.","Strategy.","Possibility."].map((word,i)=><motion.span key={word} className={i===2?"lime-heading":""} initial={reduced?false:{opacity:0,y:32}} animate={{opacity:1,y:0}} transition={{duration:.8,delay:.12+i*.12,ease:[.22,1,.36,1]}}>{word}</motion.span>)}</h1><motion.p initial={reduced?false:{opacity:0,y:15}} animate={{opacity:1,y:0}} transition={{duration:.7,delay:.5}}>Building at the intersection of thoughtful technology,<br className="desktop-break"/> strategic thinking, and ideas that matter.</motion.p><motion.div className="hero-actions" initial={reduced?false:{opacity:0,y:15}} animate={{opacity:1,y:0}} transition={{duration:.7,delay:.6}}><MagneticLink href="#projects" className="button button-primary">Explore my work <ArrowUpRight size={19}/></MagneticLink><MagneticLink href="#contact" className="button button-quiet">Let's connect <ArrowUpRight size={18}/></MagneticLink></motion.div></div><OrbitalSculpture/></div>
+        <div className="hero-bottom"><a href="#about" className="scroll-link"><span className="scroll-icon"><ArrowDown size={15}/></span> SCROLL TO EXPLORE</a><span>TECHNOLOGY × BUSINESS × CREATIVITY</span><span className="hero-bottom-index">01 — 06</span></div>
+      </section>
+      <div className="discipline-strip"><div>THOUGHTFUL TECHNOLOGY <Plus/><span>STRATEGIC THINKING</span><Plus/> MEANINGFUL IDEAS <Plus/><span>CONTINUOUS EVOLUTION</span><Plus/></div></div>
+      <section id="about" className="about-section section-wrap"><div className="section-label"><span>01 / A LITTLE ABOUT ME</span><span>A DIFFERENT KIND OF PERSPECTIVE</span></div><Reveal className="about-grid"><div><h2>More than code.<br/>A <em>broader</em> perspective.</h2><div className="about-signature">Akshita Tanda <ArrowDownRight size={44} strokeWidth={1}/></div></div><div className="about-story"><p className="lead">{profile.introduction}</p><p>I believe the best solutions happen when technical understanding meets a bigger-picture perspective. I'm drawn to not just how things work, but why they matter — and how they can work better for people.</p><p>My approach is rooted in curiosity, analytical thinking, and a willingness to keep learning. From exploring a technical challenge to shaping a strategy, I bring an open mind and a thoughtful approach.</p><div className="about-traits"><span><Code2 size={16}/> Technical at heart</span><span><Lightbulb size={16}/> Strategic by nature</span></div></div></Reveal><Reveal className="education-strip"><div><span className="eyebrow">THE FOUNDATION</span><h3>{profile.institution}</h3><p>{profile.degree}</p></div><div className="education-score"><strong>{profile.cgpa}<span>/ 10</span></strong><span className="eyebrow">ACADEMIC CGPA</span></div><a href="#education" aria-label="Explore education" className="circle-link"><ArrowUpRight size={25}/></a></Reveal></section>
+      <section id="projects" className="projects-section section-wrap"><div className="section-label"><span>02 / IDEAS INTO ACTION</span><span>THINKING, MADE TANGIBLE</span></div><Reveal className="section-heading"><h2>Selected <em>work.</em><span className="heading-dot">●</span></h2><p>A space for thoughtful experiments,<br/>purposeful products, and fresh perspectives.</p></Reveal><div className="project-filters" aria-label="Filter projects">{projectCategories.map(item=><button key={item} aria-pressed={category===item} className={category===item?"filter-active":""} onClick={()=>navigate({search:prev=>({...prev,filter:item==="All work"?undefined:item}),resetScroll:false})}>{item}{item==="All work"&&<span>04</span>}</button>)}</div><p className="sample-note">DESIGN PREVIEWS — Illustrative placeholders, not completed projects.</p><div className="project-grid">{filterProjects(category).map((project,i)=><Reveal key={project.id} className={`project-card ${i%2===1?"offset-card":""}`}><button className="project-preview" onClick={()=>setSelected(project)} aria-label={`View ${project.title} project details`}><ProjectArtwork project={project}/><span className="project-open"><ArrowUpRight size={23}/></span><span className="preview-badge">CONCEPT PREVIEW</span></button><div className="project-meta"><span>{project.category}</span><span>{project.id} / SAMPLE</span></div><button className="project-title" onClick={()=>setSelected(project)}><h3>{project.title}</h3><ArrowUpRight size={24}/></button><p>{project.subtitle}</p></Reveal>)}</div><div className="projects-footer"><span>Each idea is a starting point. The real work is on its way.</span><a href="#contact">Have something in mind? <ArrowUpRight size={17}/></a></div></section>
+      <section id="skills" className="skills-section section-wrap"><div className="section-label"><span>03 / THE TOOLKIT</span><span>A MULTIDISCIPLINARY MINDSET</span></div><Reveal className="section-heading"><h2>Different skills.<br/>One <em>thoughtful approach.</em></h2><p>Technical understanding.<br/>Strategic perspective. Human-centred thinking.</p></Reveal><div className="expertise-layout"><div className="expertise-tabs" role="tablist" aria-label="Expertise categories">{expertise.map((item,i)=><button role="tab" aria-selected={selectedExpertise.id===item.id} aria-controls="expertise-panel" id={`tab-${item.id}`} key={item.id} onClick={()=>navigate({search:prev=>({...prev,expertise:item.id}),resetScroll:false})} onKeyDown={e=>{if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();const next=expertise[(i+(e.key==="ArrowDown"?1:2))%3];if(next){navigate({search:prev=>({...prev,expertise:next.id}),resetScroll:false});document.getElementById(`tab-${next.id}`)?.focus();}}}} tabIndex={selectedExpertise.id===item.id?0:-1}><span>0{i+1}</span>{item.title}<ArrowUpRight size={22}/></button>)}</div><div id="expertise-panel" role="tabpanel" aria-labelledby={`tab-${selectedExpertise.id}`}><AnimatePresence mode="wait"><motion.div key={selectedExpertise.id} initial={reduced?false:{opacity:0,y:8}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-8}} transition={{duration:reduced?0:.2}}><span className="eyebrow">{selectedExpertise.eyebrow}</span><p className="expertise-description">{selectedExpertise.description}</p><div className="skill-list">{selectedExpertise.skills.map((skill,i)=><div key={skill}><span className="skill-dot"/>{skill}<span className="skill-number">0{i+1}</span></div>)}</div><p className="expertise-note">Areas of focus · specific technologies and proficiency to be added.</p></motion.div></AnimatePresence></div></div></section>
+      <section id="experience" className="experience-section section-wrap"><div className="section-label"><span>04 / ALWAYS MOVING FORWARD</span><span>THE JOURNEY, SO FAR</span></div><Reveal className="journey-grid"><div><h2>A foundation.<br/>An <em>open horizon.</em></h2><p>Every experience is an opportunity to learn,<br/>connect, and grow into what comes next.</p></div><div className="journey-timeline"><div className="timeline-entry" id="education"><span className="timeline-dot"/><span className="eyebrow">EDUCATION / THE FOUNDATION</span><h3>Bachelor of Technology</h3><p className="timeline-subject">Information Technology</p><p>{profile.institution}</p><span className="cgpa-pill">CGPA {profile.cgpa} / 10</span><p className="timeline-note">Graduation year, coursework, and academic highlights will be added when confirmed.</p></div><div className="timeline-entry"><span className="timeline-dot hollow"/><span className="eyebrow">EXPERIENCE / THE NEXT CHAPTER</span><h3>Space for what comes next.</h3><p>Professional experience, internships, and leadership milestones will live here as the journey unfolds.</p></div></div></Reveal><div className="achievements-row"><div><span className="eyebrow">ACHIEVEMENTS & CERTIFICATIONS</span><p>A place for meaningful milestones.</p></div><span>Verified credentials will be added here.</span><Plus size={22}/></div></section>
+      <section id="journey" className="beyond-section section-wrap"><div className="section-label"><span>05 / BEYOND THE SCREEN</span><span>STAY CURIOUS. KEEP EXPLORING.</span></div><Reveal className="beyond-grid"><div><h2>Not just what I do.<br/>What makes me <em>think.</em></h2><p>For me, growth isn't a destination.<br/>It's a habit of noticing, questioning, and exploring.</p><div className="curiosity-options" aria-label="Explore areas of curiosity">{curiosities.map((item,i)=><button aria-pressed={curiosity===i} key={item.tag} onClick={()=>setCuriosity(i)}><span>0{i+1}</span>{["Curiosity","Innovation","Perspective"][i]}<ChevronRight size={16}/></button>)}</div></div><div className="curiosity-feature"><span className="eyebrow">{curiosities[curiosity]?.tag}</span><div className={`curiosity-symbol symbol-${curiosity}`} aria-hidden="true"><span/><span/><span/><span/></div><AnimatePresence mode="wait"><motion.div key={curiosity} initial={reduced?false:{opacity:0,y:10}} animate={{opacity:1,y:0}} exit={{opacity:0}} transition={{duration:reduced?0:.2}}><h3>{curiosities[curiosity]?.title}</h3><p>{curiosities[curiosity]?.text}</p></motion.div></AnimatePresence><span className="curiosity-footer">AN OPEN MIND IS A GOOD PLACE TO START.<MoveUpRight size={19}/></span></div></Reveal></section>
+      <Reveal><Contact/></Reveal>
+    </main>
+    <footer className="site-footer section-wrap"><div className="footer-top"><a className="wordmark" href="#home">akshita<span>.</span></a><span>THOUGHTFULLY BUILT. ALWAYS EVOLVING.</span><a href="#home">Back to top <ArrowUpRight size={16}/></a></div><div className="footer-bottom"><span>© 2026 Akshita Tanda</span><span>TECHNOLOGY. STRATEGY. POSSIBILITY.</span><span>MADE WITH INTENTION <span className="footer-star">✳</span></span></div></footer>
+    {selected && <ProjectDialog project={selected} onClose={()=>setSelected(null)}/>}
+    {hydrated && <span className="client-ready" data-testid="portfolio-ready" aria-hidden="true"/>}
+  </div>;
 }
